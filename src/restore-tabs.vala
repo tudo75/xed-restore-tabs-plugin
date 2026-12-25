@@ -71,8 +71,6 @@ namespace RestoreTabsPlugin {
         
         private static bool TABS_LOADED = false;
         private GLib.Settings settings = new GLib.Settings ("com.github.tudo75.xed-restore-tabs-plugin");
-        private uint n_tabs = 0;
-        private ulong tab_close_handler_id;
 
         public RestoreTabsWindow () {
             GLib.Object ();
@@ -117,44 +115,42 @@ namespace RestoreTabsPlugin {
             return false; // false to propagate the delete_event as usually
         }
 
-        public void on_window_show(Gtk.Widget widget) 
-        {
-            if (this.settings.get_boolean ("enable-restore-tabs")) {
-                if (window == widget) {
-                    // Only restore tabs for the first window instance.
-                    if (!TABS_LOADED) {
-                        GLib.Settings file_browser_settings = new GLib.Settings ("org.x.editor.plugins.filebrowser");
-                        file_browser_settings.set_boolean("open-at-first-doc", false);
-                        GLib.Variant urisVariant = settings.get_value("uris");
-                        VariantIter iter = urisVariant.iterator ();
-                        string val = null;
-                        while (iter.next("s", out val)) {
-                            GLib.File location = GLib.File.new_for_uri(val);
-                            if (location != null) {
-                                window.create_tab_from_location(location, null, 0, false, true);
-                                n_tabs++;
-                            }
-                        }
-                        TABS_LOADED = true;
-                        file_browser_settings.set_boolean("open-at-first-doc", true);
-                    }
-                }
-            }
-            if (TABS_LOADED)
-            {
-                // handler to catch the Untitled Document tab
-                tab_close_handler_id = window.tab_added.connect (this.on_tab_added);
-            }
-        }
+        public void on_window_show(Gtk.Widget widget) {
+            if (TABS_LOADED || window != widget || !settings.get_boolean ("enable-restore-tabs"))
+                return;
+            TABS_LOADED = true;
 
-        public void on_tab_added (Xed.Window window, Xed.Tab tab) {
-            // print ("Tab added\n");
-            Xed.Document document = tab.get_document ();
+            var browser = new GLib.Settings ("org.x.editor.plugins.filebrowser");
+            bool open_first = browser.get_boolean ("open-at-first-doc");
+            browser.set_boolean ("open-at-first-doc", false);
+            uint n_tabs = 0;
+            foreach (string uri in settings.get_strv ("uris")) {
+                if (uri.length == 0)
+                    continue;
+                var location = GLib.File.new_for_uri (uri);
+                window.create_tab_from_location (location, null, 0, false, true);
+                n_tabs++;
+            }
+            browser.set_boolean ("open-at-first-doc", open_first);
 
-            if (document.get_file ().get_location () == null && window.get_documents ().length () > n_tabs) {
-                window.close_tab (tab);
-                window.disconnect (tab_close_handler_id);
-            } 
+            // Xed must finish focusing its initial blank
+            // tab before it is removed. Never intercept later user-created tabs.
+            if (n_tabs > 0) {
+                Xed.Tab? blank = null;
+                ulong handler = window.tab_added.connect ((win, tab) => {
+                    if (tab.get_document ().get_file ().get_location () == null)
+                        blank = tab;
+                });
+                Idle.add (() => {
+                    SignalHandler.disconnect (window, handler);
+                    if (blank != null && blank.get_parent () != null &&
+                        !blank.get_document ().get_modified () &&
+                        blank.get_document ().get_file ().get_location () == null &&
+                        window.get_documents ().length () > n_tabs)
+                        window.close_tab (blank);
+                    return Source.REMOVE;
+                });
+            }
         }
     }
 
