@@ -1,0 +1,7 @@
+.git
+build
+dist
+*.deb
+*.changes
+*.buildinfo
+obj-*

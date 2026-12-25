@@ -10,4 +10,4 @@ schemadir = os.path.join(install_prefix, 'share/glib-2.0/schemas')
 if not os.environ.get('DESTDIR'): 
     print('Compiling the gsettings schemas ...') 
     
-subprocess.call(['glib-compile-schemas', schemadir])
+    subprocess.check_call(['glib-compile-schemas', schemadir])
