@@ -1,5 +1,5 @@
 # project name and programming language
-project('com.github.tudo75.xed-restore-tabs-plugin', ['vala', 'c'], version: '0.0.3')
+project('com.github.tudo75.xed-restore-tabs-plugin', ['vala', 'c'], version: '0.0.4')
 
 assert('com.github.tudo75.xed-restore-tabs-plugin.gschema.xml'==meson.project_name() + '.gschema.xml', 'proj name and gschema file not the same')
 
@@ -30,7 +30,7 @@ dependencies = [
 	dependency('gio-2.0'),
 	dependency('gio-unix-2.0'),
     dependency('gobject-2.0'),
-	dependency('libpeas-1.0'),
+	dependency('libpeas-1.0',version: '>= 1.12.0'),
 	dependency('libpeas-gtk-1.0'),
 	dependency('xed'),
 ]

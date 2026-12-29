@@ -1,3 +1,10 @@
+xed-restore-tabs-plugin (0.0.4) adrien; urgency=medium
+
+  * Fixed unresolvable dependency error for deb package installation.
+
+ -- tudo75 <tudo75@users.noreply.github.com>  Tue, 29 Dec 2026 10:59:03 +0100
+
+
 xed-restore-tabs-plugin (0.0.3) una; urgency=medium
 
   * Fix for closing Untitled Document in all new windows.
